@@ -182,6 +182,10 @@ async function start(user){
   sb.from('vvhr_user_profiles').select('user_id,role,employee_id').eq('user_id',user.id).maybeSingle()
  ]);
  const oms=omsResult.data,hr=hrResult.data;
+ if(oms?.role==='fe'&&oms.active===true){
+  const gate=await sb.rpc('oms_current_user_active');
+  if(gate.error||gate.data!==true){await sb.auth.signOut();authUser=null;return login('OMS FE access is restricted to active employees whose HR designation is exactly FE. Please contact HR/Admin to update your designation.');}
+ }
  if(oms?.role==='admin'&&oms.active===true){
   me=oms;
  }else if(hr?.role==='admin'){
