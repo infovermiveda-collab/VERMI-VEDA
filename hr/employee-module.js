@@ -39,6 +39,31 @@ export function renderEmployeeModule(root, sb, options = {}) {
   let currentPage = 1;
   const initials = (name) => String(name||"?").trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
   const actionMarkup = (e) => canManage ? `<div class="actions"><button class="alt vvhr-edit" data-id="${escapeHtml(e.id)}">Edit</button><button class="alt vvhr-bank-edit" data-id="${escapeHtml(e.id)}">Bank Details</button><button class="alt vvhr-offer" data-id="${escapeHtml(e.id)}">Offer Letter</button>${["active","probation"].includes(e.employment_status)?'<button class="alt vvhr-exit" data-id="'+escapeHtml(e.id)+'">Process Exit</button>':''}</div>` : "—";
+  const openDetails = async (employeeId) => {
+    const e=rows.find(x=>x.id===employeeId);if(!e)return;
+    modal.hidden=false;
+    modal.innerHTML='<div class="vvhr-profile-dialog"><div class="vvhr-profile-head"><div><span class="vvhr-profile-kicker">VERMI VEDA · EMPLOYEE PROFILE</span><h3>Employee Details</h3></div><button type="button" class="alt" id="vvhr-profile-close">✕</button></div><p class="vvhr-profile-loading">Loading employee details…</p></div>';
+    modal.querySelector("#vvhr-profile-close").onclick=closeForm;
+    const docs=await sb.from("vvhr_employee_documents").select("document_type,file_name,storage_path,uploaded_at").eq("employee_id",e.id).order("uploaded_at",{ascending:false});
+    const labels={aadhaar_front:"Aadhaar Front",aadhaar_back:"Aadhaar Back",pan_card:"PAN Card",bank_proof:"Bank Proof",resume:"Resume",joining_form:"Joining Form",employee_photo:"Employee Photo",offer_letter:"Offer Letter"};
+    const photoDoc=!docs.error?(docs.data||[]).find(d=>d.document_type==="employee_photo"):null;
+    let photoUrl=e.photo_url||"";
+    if(!photoUrl&&photoDoc){const p=await sb.storage.from("vvhr-employee-documents").createSignedUrl(photoDoc.storage_path,3600);if(!p.error)photoUrl=p.data.signedUrl;}
+    const docRows=await Promise.all((docs.data||[]).filter(d=>d.document_type!=="employee_photo").map(async d=>{const signed=await sb.storage.from("vvhr-employee-documents").createSignedUrl(d.storage_path,300,{download:d.file_name});return '<div class="vvhr-profile-doc"><span><b>'+escapeHtml(labels[d.document_type]||d.document_type)+'</b><small>'+escapeHtml(d.file_name)+'</small></span>'+(signed.error?'<small>Unavailable</small>':'<a href="'+escapeHtml(signed.data.signedUrl)+'" target="_blank" rel="noopener">Download</a>')+'</div>';}));
+    const field=(label,value)=>'<div class="vvhr-profile-field"><small>'+label+'</small><b>'+escapeHtml(value||"—")+'</b></div>';
+    const status=(e.employment_status||"unknown").replaceAll("_"," ");
+    modal.innerHTML='<div class="vvhr-profile-dialog"><div class="vvhr-profile-head"><div><span class="vvhr-profile-kicker">VERMI VEDA · EMPLOYEE PROFILE</span><h3>Employee Details</h3></div><button type="button" class="alt" id="vvhr-profile-close">✕</button></div>'+
+      '<div class="vvhr-profile-identity"><div class="vvhr-profile-avatar">'+(photoUrl?'<img src="'+escapeHtml(photoUrl)+'" alt="'+escapeHtml(e.full_name)+'">' : '<span>'+escapeHtml(initials(e.full_name))+'</span>')+'</div><div class="vvhr-profile-name"><h2>'+escapeHtml(e.full_name||"Unnamed employee")+'</h2><p>'+escapeHtml(e.employee_code||"—")+' · '+escapeHtml(e.designation||"Employee")+'</p><span class="vvhr-badge '+escapeHtml(e.employment_status||"inactive")+'">'+escapeHtml(status)+'</span></div></div>'+
+      '<section class="vvhr-profile-section"><h4>Personal & Contact Information</h4><div class="vvhr-profile-grid">'+field("Mobile",e.mobile)+field("Email",e.email)+field("Address",e.address)+'</div></section>'+
+      '<section class="vvhr-profile-section"><h4>Employment Information</h4><div class="vvhr-profile-grid">'+field("Department",e.department)+field("Designation",e.designation)+field("Joining Date",e.joining_date)+field("Employment Status",status)+field("Monthly Fixed Salary",money(e.monthly_fixed_salary))+field("Resignation Date",e.resignation_date)+field("Exit Date",e.exit_date||e.last_working_date)+field("Exit Reason",e.exit_reason)+'</div></section>'+
+      '<section class="vvhr-profile-section"><h4>Bank Account Details</h4><div class="vvhr-profile-grid">'+field("Account Holder",e.bank_account_name)+field("Account Number",e.bank_account_number)+field("IFSC Code",e.bank_ifsc)+'</div></section>'+
+      '<section class="vvhr-profile-section"><h4>Employee Documents</h4><div class="vvhr-profile-docs">'+(docs.error?'<p class="vvhr-doc-error">Could not load documents: '+escapeHtml(docs.error.message)+'</p>':docRows.length?docRows.join(""):'<p class="vvhr-profile-muted">No documents uploaded.</p>')+'</div></section>'+
+      (e.notes?'<section class="vvhr-profile-section"><h4>HR Notes</h4><p class="vvhr-profile-notes">'+escapeHtml(e.notes)+'</p></section>':"")+
+      '<div class="vvhr-profile-footer">'+(canManage?'<button type="button" id="vvhr-profile-edit">Edit Employee</button>':"")+'<button type="button" class="alt" id="vvhr-profile-done">Close</button></div></div>';
+    modal.querySelector("#vvhr-profile-close").onclick=closeForm;
+    modal.querySelector("#vvhr-profile-done").onclick=closeForm;
+    modal.querySelector("#vvhr-profile-edit")?.addEventListener("click",()=>openForm(e));
+  };
   const bindRowActions = (host) => {
     host.querySelectorAll(".vvhr-edit,.vvhr-bank-edit").forEach(b=>b.onclick=()=>openForm(rows.find(e=>e.id===b.dataset.id)));
     host.querySelectorAll(".vvhr-exit").forEach(b=>b.onclick=async()=>{
@@ -77,7 +102,7 @@ export function renderEmployeeModule(root, sb, options = {}) {
     const pageRows=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);
     const statusLabel = s => s==="active"?"Active":s==="probation"?"Probation":s==="resigned"?"Resigned":s==="terminated"?"Terminated":s||"Unknown";
     const statusClass = s => ["active","probation","resigned","terminated"].includes(s)?s:"inactive";
-    cardGrid.innerHTML = pageRows.length ? pageRows.map(e=>`<article class="vvhr-employee-card">
+    cardGrid.innerHTML = pageRows.length ? pageRows.map(e=>`<article class="vvhr-employee-card" role="button" tabindex="0" data-profile-id="${escapeHtml(e.id)}" aria-label="View details for ${escapeHtml(e.full_name)}">
       <div class="vvhr-employee-photo">${e.photo_url?'<img src="'+escapeHtml(e.photo_url)+'" alt="'+escapeHtml(e.full_name)+'" loading="lazy">':'<span>'+escapeHtml(initials(e.full_name))+'</span>'}</div>
       <div class="vvhr-employee-id">${escapeHtml(e.employee_code||"—")}</div>
       <h3>${escapeHtml(e.full_name||"Unnamed employee")}</h3>
@@ -86,7 +111,7 @@ export function renderEmployeeModule(root, sb, options = {}) {
       <div class="vvhr-employee-actions">${actionMarkup(e)}</div>
     </article>`).join("") : '<div class="vvhr-empty">No employee records found.</div>';
     body.innerHTML = pageRows.length ? pageRows.map(e=>`<tr>
-      <td><b>${escapeHtml(e.employee_code)}</b></td><td>${escapeHtml(e.full_name)}</td><td>${escapeHtml(e.mobile)}</td><td>${escapeHtml(e.email||"—")}</td>
+      <td><b>${escapeHtml(e.employee_code)}</b></td><td><button type="button" class="vvhr-profile-link" data-profile-id="${escapeHtml(e.id)}">${escapeHtml(e.full_name)}</button></td><td>${escapeHtml(e.mobile)}</td><td>${escapeHtml(e.email||"—")}</td>
       <td>${escapeHtml(e.department||"—")}</td><td>${escapeHtml(e.designation||"—")}</td><td>${escapeHtml(e.joining_date||"—")}</td>
       <td>${money(e.monthly_fixed_salary)}</td><td><span class="vvhr-badge ${statusClass(e.employment_status)}">${statusLabel(e.employment_status)}</span></td>
       <td>${actionMarkup(e)}</td></tr>`).join("") : '<tr><td colspan="10" class="vvhr-empty">No employee records found.</td></tr>';
@@ -100,6 +125,8 @@ export function renderEmployeeModule(root, sb, options = {}) {
     root.querySelector("#vvhr-page-label").textContent = `Page ${currentPage} of ${pageCount}`;
     root.querySelector("#vvhr-prev").disabled=currentPage<=1;
     root.querySelector("#vvhr-next").disabled=currentPage>=pageCount;
+    cardGrid.querySelectorAll("[data-profile-id]").forEach(card=>{card.onclick=ev=>{if(ev.target.closest("button"))return;openDetails(card.dataset.profileId);};card.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openDetails(card.dataset.profileId);}};});
+    body.querySelectorAll(".vvhr-profile-link").forEach(b=>b.onclick=()=>openDetails(b.dataset.profileId));
     bindRowActions(cardGrid);bindRowActions(body);
   };
   async function load() {
