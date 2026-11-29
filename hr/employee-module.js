@@ -106,9 +106,7 @@ export function renderEmployeeModule(root, sb, options = {}) {
       <div class="vvhr-employee-photo">${e.photo_url?'<img src="'+escapeHtml(e.photo_url)+'" alt="'+escapeHtml(e.full_name)+'" loading="lazy">':'<span>'+escapeHtml(initials(e.full_name))+'</span>'}</div>
       <div class="vvhr-employee-id">${escapeHtml(e.employee_code||"—")}</div>
       <h3>${escapeHtml(e.full_name||"Unnamed employee")}</h3>
-      <span class="vvhr-badge ${statusClass(e.employment_status)}">${statusLabel(e.employment_status)}</span>
-      <div class="vvhr-employee-meta">${escapeHtml(e.department||"")}${e.designation?" · "+escapeHtml(e.designation):""}</div>
-      <div class="vvhr-employee-actions">${actionMarkup(e)}</div>
+      <div class="vvhr-employee-meta">${escapeHtml(e.designation||"")}</div>
     </article>`).join("") : '<div class="vvhr-empty">No employee records found.</div>';
     body.innerHTML = pageRows.length ? pageRows.map(e=>`<tr>
       <td><b>${escapeHtml(e.employee_code)}</b></td><td><button type="button" class="vvhr-profile-link" data-profile-id="${escapeHtml(e.id)}">${escapeHtml(e.full_name)}</button></td><td>${escapeHtml(e.mobile)}</td><td>${escapeHtml(e.email||"—")}</td>
