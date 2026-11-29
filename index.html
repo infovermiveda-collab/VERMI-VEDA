@@ -188,6 +188,9 @@ async function start(user){
  }
  if(oms?.role==='admin'&&oms.active===true){
   me=oms;
+ }else if(oms?.role==='fe'&&oms.active===true){
+  // OMS FE accounts must enter the OMS delivery workspace, even when an HR employee profile is also linked.
+  me=oms;
  }else if(hr?.role==='admin'){
   me={user_id:user.id,full_name:user.email||'HR Admin',role:'hr',active:true};
  }else if(hr?.role==='employee'&&hr.employee_id){
