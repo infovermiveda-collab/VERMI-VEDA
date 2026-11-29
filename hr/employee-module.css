@@ -139,3 +139,11 @@
 .vvhr-profile-footer{display:flex;justify-content:flex-end;gap:8px;padding-top:17px}
 @media(max-width:650px){.vvhr-profile-dialog{padding:15px}.vvhr-profile-identity{align-items:flex-start}.vvhr-profile-avatar{width:72px;height:72px;flex-basis:72px}.vvhr-profile-name h2{font-size:17px}.vvhr-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.vvhr-profile-grid{grid-template-columns:1fr}.vvhr-profile-doc{align-items:flex-start}}
+
+/* Compact employee directory: cards show only photo, ECode, name and designation. */
+.vvhr-employee-toolbar .vvhr-view-toggle{display:none!important}
+.vvhr-tablewrap{display:none!important}
+.vvhr-employee-card{cursor:pointer;min-height:0;padding:20px 15px 18px}
+.vvhr-employee-card h3{min-height:0;margin:9px 0 4px}
+.vvhr-employee-meta{min-height:0;margin-top:5px;color:#64786b;font-size:12px;font-weight:600}
+.vvhr-employee-card .vvhr-employee-id{margin-top:12px}
