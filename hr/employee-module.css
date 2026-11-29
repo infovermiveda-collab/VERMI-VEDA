@@ -142,7 +142,7 @@
 
 /* Compact employee directory: cards show only photo, ECode, name and designation. */
 .vvhr-employee-toolbar .vvhr-view-toggle{display:none!important}
-.vvhr-tablewrap{display:none!important}
+.vvhr-employees .vvhr-tablewrap{display:none!important}
 .vvhr-employee-card{cursor:pointer;min-height:0;padding:20px 15px 18px}
 .vvhr-employee-card h3{min-height:0;margin:9px 0 4px}
 .vvhr-employee-meta{min-height:0;margin-top:5px;color:#64786b;font-size:12px;font-weight:600}
