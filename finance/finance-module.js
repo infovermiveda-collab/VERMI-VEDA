@@ -39,15 +39,35 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
   const stat=(label,value,sub='',tone='')=>'<div class="fin-stat '+tone+'"><span>'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></div>';
   const head=(title,sub,action='')=>'<div class="fin-head"><div><h2>'+title+'</h2><p>'+sub+'</p></div>'+action+'</div>';
   const table=(headers,rows,empty)=>'<div class="fin-table-wrap"><table class="fin-table"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows||'')+'</tbody></table>'+(rows?'':'<div class="fin-empty">'+empty+'</div>')+'</div>';
+  const printVoucher=(type,x)=>{
+    const isIncome=type==='income';
+    const title=isIncome?'Income Receipt':'Expense Voucher';
+    const date=isIncome?x.income_date:x.expense_date;
+    const party=isIncome?(x.customer_name||x.source):(x.vendor_name||'—');
+    const rows=isIncome?[
+      ['Income Source',x.source],['Reference / Order No.',x.reference_no],['Invoice No.',x.invoice_no],
+      ['Gross Amount',money(x.gross_amount)],['Discount / Refund',money(n(x.discount_amount)+n(x.refund_amount))],
+      ['Taxable Amount',money(x.taxable_amount)],['GST',money(x.gst_amount)],['Platform / Shipping Charges',money(n(x.marketplace_fee)+n(x.shipping_fee)+n(x.other_charges))],
+      ['Net Settlement',money(x.net_settlement_amount)],['Amount Received',money(x.amount_received)],['Pending',money(x.pending_amount)],['Payment Status',x.payment_status]
+    ]:[
+      ['Category',x.category],['Description',x.description],['Vendor',x.vendor_name],['Bill / Invoice No.',x.invoice_no],
+      ['Taxable Amount',money(x.base_amount??x.amount)],['GST',money(x.gst_amount)],['Total Bill Amount',money(x.amount)],
+      ['Amount Paid',money(x.paid_amount)],['Balance',money(Math.max(0,n(x.amount)-n(x.paid_amount)))],['Payment Status',x.payment_status],['Payment Mode',x.payment_mode]
+    ];
+    const w=window.open('','_blank','width=900,height=750');
+    if(!w){alert('Please allow pop-ups to print the voucher.');return;}
+    w.document.write('<!doctype html><html><head><title>'+title+' '+esc(x.voucher_no)+'</title><style>body{font:14px Arial,sans-serif;color:#203329;margin:32px}.brand{display:flex;justify-content:space-between;border-bottom:3px solid #176b45;padding-bottom:16px}.brand h1{margin:0;color:#176b45;font-size:25px}.brand small{color:#66756b}.meta{display:flex;justify-content:space-between;margin:22px 0}.meta div{line-height:1.8}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{padding:11px;border:1px solid #dce5de;text-align:left}th{background:#f1f6f1;width:38%}.total{font-size:19px;font-weight:bold;text-align:right;margin-top:20px}.foot{margin-top:55px;display:flex;justify-content:space-between}.foot span{border-top:1px solid #777;padding-top:8px;width:180px;text-align:center}@media print{button{display:none}}</style></head><body><div class="brand"><div><h1>VERMI VEDA</h1><small>WISDOM OF NATURE, POWER OF SOIL</small></div><div><b>'+title+'</b><br><b>'+esc(x.voucher_no||'—')+'</b></div></div><div class="meta"><div><b>Date:</b> '+esc(date)+'<br><b>Party:</b> '+esc(party||'—')+'</div><div><b>Document Type:</b> '+title+'<br><b>Generated:</b> '+new Date().toLocaleString('en-IN')+'</div></div><table>'+rows.map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v??'—')+'</td></tr>').join('')+'</table><div class="foot"><span>Prepared By</span><span>Authorized Signature</span></div><script>window.onload=()=>window.print()<\/script></body></html>');
+    w.document.close();
+  };
   const incomeRows=()=>{
-    const manual=filteredIncome().map(x=>'<tr><td>'+esc(x.income_date)+'</td><td><b>'+esc(x.source)+'</b></td><td>'+esc(x.reference_no||'—')+'</td><td>'+money(x.gross_amount)+'</td><td>'+money(x.net_settlement_amount)+'</td><td>'+money(x.amount_received)+'</td><td>'+money(x.pending_amount)+'</td><td><span class="fin-pill">'+esc(x.payment_status)+'</span></td><td><button class="fin-link" data-view-income="'+x.id+'">View</button> <button class="fin-link" data-edit-income="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-income="'+x.id+'">Delete</button></td></tr>').join('');
+    const manual=filteredIncome().map(x=>'<tr><td><b>'+esc(x.voucher_no||'—')+'</b></td><td>'+esc(x.income_date)+'</td><td><b>'+esc(x.source)+'</b></td><td>'+esc(x.reference_no||'—')+'</td><td>'+money(x.gross_amount)+'</td><td>'+money(x.net_settlement_amount)+'</td><td>'+money(x.amount_received)+'</td><td>'+money(x.pending_amount)+'</td><td><span class="fin-pill">'+esc(x.payment_status)+'</span></td><td><button class="fin-link" data-view-income="'+x.id+'">View</button> <button class="fin-link" data-edit-income="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-income="'+x.id+'">Delete</button></td></tr>').join('');
     const orderRows=filteredPayments().map(x=>{const amount=Number(x.amount_delta||0),reversal=amount<0;return '<tr><td>'+esc(new Date(x.payment_date).toLocaleDateString('en-IN'))+'</td><td><b>OMS Order</b></td><td>'+esc(x.order_no)+(x.customer?' · '+esc(x.customer):'')+'</td><td>'+money(amount)+'</td><td>'+money(amount)+'</td><td>'+money(amount)+'</td><td>'+money(0)+'</td><td><span class="fin-pill">'+(reversal?'Refund / Reversal':'Received')+'</span></td><td>Auto from OMS</td></tr>';}).join('');
     const rows=orderRows+manual;
-    return table(['Payment Date','Source','Order / Ref','Gross / Amount','Net Settlement','Received','Pending','Status','Entry'],rows,'No income or OMS payment entries for this month.');
+    return table(['Voucher No. / Order','Payment Date','Source','Order / Ref','Gross / Amount','Net Settlement','Received','Pending','Status','Entry'],rows,'No income or OMS payment entries for this month.');
   };
   const expenseRows=()=>{
-    const rows=filteredExpenses().map(x=>'<tr><td>'+esc(x.expense_date)+'</td><td><b>'+esc(x.category)+'</b></td><td>'+esc(x.vendor_name||'—')+'</td><td>'+esc(x.invoice_no||'—')+'</td><td>'+money(x.base_amount??x.amount)+'</td><td>'+money(x.gst_amount)+'</td><td>'+money(x.amount)+'</td><td><span class="fin-pill">'+esc(x.payment_status||'Paid')+'</span></td><td><button class="fin-link" data-view-expense="'+x.id+'">View</button> <button class="fin-link" data-edit-expense="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-expense="'+x.id+'">Delete</button></td></tr>').join('');
-    return table(['Date','Category','Vendor','Bill No.','Taxable','GST','Total','Status','Actions'],rows,'No expense entries for this period.');
+    const rows=filteredExpenses().map(x=>'<tr><td><b>'+esc(x.voucher_no||'—')+'</b></td><td>'+esc(x.expense_date)+'</td><td><b>'+esc(x.category)+'</b></td><td>'+esc(x.vendor_name||'—')+'</td><td>'+esc(x.invoice_no||'—')+'</td><td>'+money(x.base_amount??x.amount)+'</td><td>'+money(x.gst_amount)+'</td><td>'+money(x.amount)+'</td><td><span class="fin-pill">'+esc(x.payment_status||'Paid')+'</span></td><td><button class="fin-link" data-view-expense="'+x.id+'">View</button> <button class="fin-link" data-edit-expense="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-expense="'+x.id+'">Delete</button></td></tr>').join('');
+    return table(['Voucher No.','Date','Category','Vendor','Bill No.','Taxable','GST','Total','Status','Actions'],rows,'No expense entries for this period.');
   };
   const overview=()=>{
     const m=metrics();
@@ -178,10 +198,11 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
     const x=(type==='income'?income:expenses).find(r=>r.id===id);if(!x)return;
     const path=x.attachment_url;
     const detail=type==='income'
-      ?[['Date',x.income_date],['Source',x.source],['Reference',x.reference_no],['Gross',money(x.gross_amount)],['GST',money(x.gst_amount)],['Platform Fees',money(n(x.marketplace_fee)+n(x.shipping_fee)+n(x.other_charges))],['Net Settlement',money(x.net_settlement_amount)],['Received',money(x.amount_received)],['Pending',money(x.pending_amount)],['Status',x.payment_status]]
-      :[['Date',x.expense_date],['Category',x.category],['Vendor',x.vendor_name],['Bill No.',x.invoice_no],['Taxable',money(x.base_amount)],['GST',money(x.gst_amount)],['Total',money(x.amount)],['Paid',money(x.paid_amount)],['Status',x.payment_status],['ITC Eligible',x.itc_eligible?'Yes':'No']];
-    openModal(type==='income'?'Income Details':'Expense Details','<div class="fin-detail">'+detail.map(([k,v])=>'<div><small>'+k+'</small><b>'+esc(v??'—')+'</b></div>').join('')+'</div><div class="fin-actions">'+(path?'<button type="button" id="fin-view-attachment">View Attachment</button>':'')+'<button type="button" class="secondary" data-close-modal>Close</button></div>');
+      ?[['Voucher No.',x.voucher_no],['Date',x.income_date],['Source',x.source],['Reference',x.reference_no],['Gross',money(x.gross_amount)],['GST',money(x.gst_amount)],['Platform Fees',money(n(x.marketplace_fee)+n(x.shipping_fee)+n(x.other_charges))],['Net Settlement',money(x.net_settlement_amount)],['Received',money(x.amount_received)],['Pending',money(x.pending_amount)],['Status',x.payment_status]]
+      :[['Voucher No.',x.voucher_no],['Date',x.expense_date],['Category',x.category],['Vendor',x.vendor_name],['Bill No.',x.invoice_no],['Taxable',money(x.base_amount)],['GST',money(x.gst_amount)],['Total',money(x.amount)],['Paid',money(x.paid_amount)],['Status',x.payment_status],['ITC Eligible',x.itc_eligible?'Yes':'No']];
+    openModal(type==='income'?'Income Details':'Expense Details','<div class="fin-detail">'+detail.map(([k,v])=>'<div><small>'+k+'</small><b>'+esc(v??'—')+'</b></div>').join('')+'</div><div class="fin-actions">'+(path?'<button type="button" id="fin-view-attachment">View Attachment</button>':'')+'<button type="button" id="fin-print-voucher">Print Voucher</button><button type="button" class="secondary" data-close-modal>Close</button></div>');
     root.querySelector('#fin-view-attachment')?.addEventListener('click',()=>viewAttachment(path));
+    root.querySelector('#fin-print-voucher')?.addEventListener('click',()=>printVoucher(type,x));
   };
   const render=()=>{
     const m=metrics();
