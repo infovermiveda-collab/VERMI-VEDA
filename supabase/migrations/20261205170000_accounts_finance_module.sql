@@ -17,14 +17,10 @@ alter table public.oms_expenses
   add column if not exists remarks text,
   add column if not exists updated_at timestamptz not null default now();
 
-update public.oms_expenses
-set base_amount = amount
-where base_amount = 0 and amount > 0;
+update public.oms_expenses set base_amount = amount where base_amount = 0 and amount > 0;
 
-alter table public.oms_expenses
-  drop constraint if exists oms_expenses_payment_status_check;
-alter table public.oms_expenses
-  add constraint oms_expenses_payment_status_check
+alter table public.oms_expenses drop constraint if exists oms_expenses_payment_status_check;
+alter table public.oms_expenses add constraint oms_expenses_payment_status_check
   check (payment_status in ('Paid','Pending','Partially Paid'));
 
 create table if not exists public.oms_finance_income (
@@ -73,7 +69,6 @@ create policy "oms finance admin manages income"
   using ((select public.oms_current_user_admin()))
   with check ((select public.oms_current_user_admin()));
 
-drop policy if exists "oms finance admin manages audit" on public.oms_finance_audit;
 create table if not exists public.oms_finance_audit (
   id bigint generated always as identity primary key,
   table_name text not null,
@@ -85,16 +80,14 @@ create table if not exists public.oms_finance_audit (
   changed_at timestamptz not null default now()
 );
 alter table public.oms_finance_audit enable row level security;
+drop policy if exists "oms finance admin manages audit" on public.oms_finance_audit;
 create policy "oms finance admin manages audit"
   on public.oms_finance_audit for all to authenticated
   using ((select public.oms_current_user_admin()))
   with check ((select public.oms_current_user_admin()));
 
 create or replace function public.oms_finance_audit_row()
-returns trigger
-language plpgsql
-security invoker
-set search_path = public
+returns trigger language plpgsql security invoker set search_path = public
 as $$
 begin
   if tg_op = 'INSERT' then
@@ -114,13 +107,10 @@ end;
 $$;
 
 drop trigger if exists oms_finance_income_audit on public.oms_finance_income;
-create trigger oms_finance_income_audit
-after insert or update or delete on public.oms_finance_income
+create trigger oms_finance_income_audit after insert or update or delete on public.oms_finance_income
 for each row execute function public.oms_finance_audit_row();
-
 drop trigger if exists oms_finance_expenses_audit on public.oms_expenses;
-create trigger oms_finance_expenses_audit
-after insert or update or delete on public.oms_expenses
+create trigger oms_finance_expenses_audit after insert or update or delete on public.oms_expenses
 for each row execute function public.oms_finance_audit_row();
 
 grant select, insert, update, delete on public.oms_finance_income to authenticated;
