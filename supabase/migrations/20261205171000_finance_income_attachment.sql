@@ -1,0 +1,1 @@
+alter table public.oms_finance_income add column if not exists attachment_url text;
