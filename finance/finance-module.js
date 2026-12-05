@@ -9,7 +9,7 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
   let income=[],expenses=[],payments=[],audit=[],tab='overview',month=localDate().slice(0,7),busy=false;
   const sources=['Meesho','Flipkart','Amazon','Website','Other'];
   const categories=['Raw Material','Packaging','Advertisement','Transportation','Labour & Salary','Electricity & Utilities','Machinery & Maintenance','Rent','Website & Software','Marketplace Charges','Other'];
-  const monthRows = (rows,key) => rows.filter(x=>!month || String(x[key]||'').slice(0,7)===month);
+  const monthRows = (rows,key) => rows.filter(x=>{if(!month)return true;const raw=String(x[key]||'');if(key==='payment_date'&&raw){const d=new Date(raw);const localMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return localMonth===month;}return raw.slice(0,7)===month;});
   const filteredIncome=()=>monthRows(income,'income_date');
   const filteredExpenses=()=>monthRows(expenses,'expense_date');
   const filteredPayments=()=>monthRows(payments,'payment_date');
