@@ -30,7 +30,7 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
     const [i,e,p,a]=await Promise.all([
       sb.from('oms_finance_income').select('*').order('income_date',{ascending:false}).limit(2000),
       sb.from('oms_expenses').select('*').order('expense_date',{ascending:false}).limit(2000),
-      sb.from('oms_order_payments').select('id,order_id,order_no,customer,payment_date,amount_delta,payment_method').order('payment_date',{ascending:false}).limit(5000),
+      sb.from('oms_order_payments').select('id,order_id,order_no,customer,payment_date,amount_delta,payment_method,voucher_no').order('payment_date',{ascending:false}).limit(5000),
       sb.from('oms_finance_audit').select('id,table_name,record_id,action,changed_by,changed_at').order('changed_at',{ascending:false}).limit(100)
     ]);
     for(const r of [i,e,p,a]) if(r.error) throw r.error;
