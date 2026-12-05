@@ -6,43 +6,44 @@ const sum = (rows,field) => rows.reduce((a,x)=>a+Number(x[field]||0),0);
 const csvCell = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
 
 export async function renderFinanceModule(root,sb,{currentUserId}={}) {
-  let income=[],expenses=[],orders=[],audit=[],tab='overview',month=localDate().slice(0,7),busy=false;
+  let income=[],expenses=[],payments=[],audit=[],tab='overview',month=localDate().slice(0,7),busy=false;
   const sources=['Meesho','Flipkart','Amazon','Website','Other'];
   const categories=['Raw Material','Packaging','Advertisement','Transportation','Labour & Salary','Electricity & Utilities','Machinery & Maintenance','Rent','Website & Software','Marketplace Charges','Other'];
   const monthRows = (rows,key) => rows.filter(x=>!month || String(x[key]||'').slice(0,7)===month);
   const filteredIncome=()=>monthRows(income,'income_date');
   const filteredExpenses=()=>monthRows(expenses,'expense_date');
-  const filteredOrders=()=>orders.filter(o=>(!month||String(o.order_date||'').slice(0,7)===month)&&o.delivery_status==='Delivered');
-  const orderTotal=o=>(Array.isArray(o.items)?o.items:[]).reduce((s,i)=>s+n(i.qty)*n(i.price),0)+n(o.delivery_fee)-n(o.discount);
+  const filteredPayments=()=>monthRows(payments,'payment_date');
   const platformCosts=rows=>sum(rows,'marketplace_fee')+sum(rows,'shipping_fee')+sum(rows,'other_charges');
   const expenseCost=x=>n(x.base_amount)+(x.itc_eligible?0:n(x.gst_amount));
   const totalExpenses=rows=>rows.reduce((s,x)=>s+expenseCost(x),0);
   const metrics=()=>{
-    const inc=filteredIncome(),exp=filteredExpenses(),ord=filteredOrders();
-    const direct=ord.reduce((s,o)=>s+orderTotal(o),0);
-    const otherNet=inc.reduce((s,x)=>s+n(x.taxable_amount),0);
+    const inc=filteredIncome(),exp=filteredExpenses(),pay=filteredPayments();
+    const direct=sum(pay,'amount_delta');
+    const otherNet=sum(inc,'amount_received');
     const platform=platformCosts(inc);
     const expenseTotal=totalExpenses(exp)+platform;
     const incomeNet=direct+otherNet;
     const gstOut=sum(inc,'gst_amount'),gstIn=exp.filter(x=>x.itc_eligible).reduce((s,x)=>s+n(x.gst_amount),0);
-    return {direct,otherNet,platform,expenseTotal,incomeNet,profit:incomeNet-expenseTotal,gross:direct+sum(inc,'gross_amount'),settled:sum(inc,'amount_received'),pending:sum(inc,'pending_amount'),gstOut,gstIn,gstNet:gstOut-gstIn,expTotal:totalExpenses(exp),countIncome:inc.length,countExpense:exp.length};
+    return {direct,otherNet,platform,expenseTotal,incomeNet,profit:incomeNet-expenseTotal,gross:direct+sum(inc,'gross_amount'),settled:incomeNet,pending:sum(inc,'pending_amount'),gstOut,gstIn,gstNet:gstOut-gstIn,expTotal:totalExpenses(exp),countIncome:inc.length+pay.length,countExpense:exp.length};
   };
   const load=async()=>{
-    const [i,e,o,a]=await Promise.all([
+    const [i,e,p,a]=await Promise.all([
       sb.from('oms_finance_income').select('*').order('income_date',{ascending:false}).limit(2000),
       sb.from('oms_expenses').select('*').order('expense_date',{ascending:false}).limit(2000),
-      sb.from('oms_orders').select('id,order_no,order_date,delivery_status,items,delivery_fee,discount').eq('delivery_status','Delivered').limit(5000),
+      sb.from('oms_order_payments').select('id,order_id,order_no,customer,payment_date,amount_delta,payment_method').order('payment_date',{ascending:false}).limit(5000),
       sb.from('oms_finance_audit').select('id,table_name,record_id,action,changed_by,changed_at').order('changed_at',{ascending:false}).limit(100)
     ]);
-    for(const r of [i,e,o,a]) if(r.error) throw r.error;
-    income=i.data||[];expenses=e.data||[];orders=o.data||[];audit=a.data||[];
+    for(const r of [i,e,p,a]) if(r.error) throw r.error;
+    income=i.data||[];expenses=e.data||[];payments=p.data||[];audit=a.data||[];
   };
   const stat=(label,value,sub='',tone='')=>'<div class="fin-stat '+tone+'"><span>'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></div>';
   const head=(title,sub,action='')=>'<div class="fin-head"><div><h2>'+title+'</h2><p>'+sub+'</p></div>'+action+'</div>';
   const table=(headers,rows,empty)=>'<div class="fin-table-wrap"><table class="fin-table"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows||'')+'</tbody></table>'+(rows?'':'<div class="fin-empty">'+empty+'</div>')+'</div>';
   const incomeRows=()=>{
-    const rows=filteredIncome().map(x=>'<tr><td>'+esc(x.income_date)+'</td><td><b>'+esc(x.source)+'</b></td><td>'+esc(x.reference_no||'—')+'</td><td>'+money(x.gross_amount)+'</td><td>'+money(x.net_settlement_amount)+'</td><td>'+money(x.amount_received)+'</td><td>'+money(x.pending_amount)+'</td><td><span class="fin-pill">'+esc(x.payment_status)+'</span></td><td><button class="fin-link" data-view-income="'+x.id+'">View</button> <button class="fin-link" data-edit-income="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-income="'+x.id+'">Delete</button></td></tr>').join('');
-    return table(['Date','Source','Order / Ref','Gross','Net Settlement','Received','Pending','Status','Actions'],rows,'No income entries for this period.');
+    const manual=filteredIncome().map(x=>'<tr><td>'+esc(x.income_date)+'</td><td><b>'+esc(x.source)+'</b></td><td>'+esc(x.reference_no||'—')+'</td><td>'+money(x.gross_amount)+'</td><td>'+money(x.net_settlement_amount)+'</td><td>'+money(x.amount_received)+'</td><td>'+money(x.pending_amount)+'</td><td><span class="fin-pill">'+esc(x.payment_status)+'</span></td><td><button class="fin-link" data-view-income="'+x.id+'">View</button> <button class="fin-link" data-edit-income="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-income="'+x.id+'">Delete</button></td></tr>').join('');
+    const orderRows=filteredPayments().map(x=>{const amount=Number(x.amount_delta||0),reversal=amount<0;return '<tr><td>'+esc(new Date(x.payment_date).toLocaleDateString('en-IN'))+'</td><td><b>OMS Order</b></td><td>'+esc(x.order_no)+(x.customer?' · '+esc(x.customer):'')+'</td><td>'+money(amount)+'</td><td>'+money(amount)+'</td><td>'+money(amount)+'</td><td>'+money(0)+'</td><td><span class="fin-pill">'+(reversal?'Refund / Reversal':'Received')+'</span></td><td>Auto from OMS</td></tr>';}).join('');
+    const rows=orderRows+manual;
+    return table(['Payment Date','Source','Order / Ref','Gross / Amount','Net Settlement','Received','Pending','Status','Entry'],rows,'No income or OMS payment entries for this month.');
   };
   const expenseRows=()=>{
     const rows=filteredExpenses().map(x=>'<tr><td>'+esc(x.expense_date)+'</td><td><b>'+esc(x.category)+'</b></td><td>'+esc(x.vendor_name||'—')+'</td><td>'+esc(x.invoice_no||'—')+'</td><td>'+money(x.base_amount??x.amount)+'</td><td>'+money(x.gst_amount)+'</td><td>'+money(x.amount)+'</td><td><span class="fin-pill">'+esc(x.payment_status||'Paid')+'</span></td><td><button class="fin-link" data-view-expense="'+x.id+'">View</button> <button class="fin-link" data-edit-expense="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-expense="'+x.id+'">Delete</button></td></tr>').join('');
@@ -51,8 +52,8 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
   const overview=()=>{
     const m=metrics();
     return head('Accounts & Finance','Income, expenses, GST and business profitability')+
-      '<div class="fin-stats">'+stat('Gross Income',money(m.gross),'OMS orders + platform entries')+stat('Net Settlement Received',money(m.settled),'Marketplace receipts')+stat('Total Expenses',money(m.expTotal),'Recorded expenses')+stat('Net Profit / Loss',money(m.profit),'After platform fees and expenses',m.profit>=0?'positive':'negative')+'</div>'+
-      '<div class="fin-grid"><section class="fin-panel"><h3>Income Summary</h3>'+table(['Particulars','Amount'],'<tr><td>Direct OMS delivered orders</td><td>'+money(m.direct)+'</td></tr><tr><td>Platform / Other taxable income</td><td>'+money(m.otherNet)+'</td></tr><tr><td><b>Total income before operating costs</b></td><td><b>'+money(m.incomeNet)+'</b></td></tr>','')+'</section>'+
+      '<div class="fin-stats">'+stat('Gross Income',money(m.gross),'OMS receipts + platform entries')+stat('Net Settlement Received',money(m.settled),'OMS + marketplace receipts')+stat('Total Expenses',money(m.expTotal),'Recorded expenses')+stat('Net Profit / Loss',money(m.profit),'After platform fees and expenses',m.profit>=0?'positive':'negative')+'</div>'+
+      '<div class="fin-grid"><section class="fin-panel"><h3>Income Summary</h3>'+table(['Particulars','Amount'],'<tr><td>OMS order payments received</td><td>'+money(m.direct)+'</td></tr><tr><td>Marketplace / website income received</td><td>'+money(m.otherNet)+'</td></tr><tr><td><b>Total income before operating costs</b></td><td><b>'+money(m.incomeNet)+'</b></td></tr>','')+'</section>'+
       '<section class="fin-panel"><h3>Expense Summary</h3>'+table(['Particulars','Amount'],'<tr><td>Recorded business expenses</td><td>'+money(m.expTotal)+'</td></tr><tr><td>Marketplace / shipping deductions</td><td>'+money(m.platform)+'</td></tr><tr><td><b>Total expenses and deductions</b></td><td><b>'+money(m.expenseTotal)+'</b></td></tr>','')+'</section></div>'+
       '<div class="fin-grid"><section class="fin-panel"><h3>GST Position</h3>'+table(['Particulars','Amount'],'<tr><td>Output GST recorded</td><td>'+money(m.gstOut)+'</td></tr><tr><td>Eligible Input Tax Credit</td><td>'+money(m.gstIn)+'</td></tr><tr><td><b>Net GST payable / (credit)</b></td><td><b>'+money(m.gstNet)+'</b></td></tr>','')+'</section><section class="fin-panel"><h3>Marketplace Receivables</h3>'+table(['Particulars','Amount'],'<tr><td>Net settlement amount</td><td>'+money(sum(filteredIncome(),'net_settlement_amount'))+'</td></tr><tr><td>Amount received</td><td>'+money(m.settled)+'</td></tr><tr><td><b>Pending settlement</b></td><td><b>'+money(m.pending)+'</b></td></tr>','')+'</section></div>'+
       '<div class="fin-note">Legacy OMS order invoices do not currently store an item-wise GST split. Direct OMS sales are therefore shown at their order total; GST calculations above cover entries recorded in this Finance module. Do not use this summary as a statutory GST return without reconciling all invoices.</div>';
@@ -67,7 +68,7 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
   const pnlPage=()=>{
     const m=metrics(),inc=filteredIncome(),exp=filteredExpenses();
     const rows='<tr><td>Direct OMS delivered sales (legacy order total)</td><td>'+money(m.direct)+'</td></tr><tr><td>Marketplace / website / other taxable sales</td><td>'+money(m.otherNet)+'</td></tr><tr><td><b>Total operating income</b></td><td><b>'+money(m.incomeNet)+'</b></td></tr><tr><td>Business expenses (net of eligible ITC)</td><td>'+money(m.expTotal)+'</td></tr><tr><td>Marketplace, shipping and other platform charges</td><td>'+money(m.platform)+'</td></tr><tr><td><b>Net operating profit / (loss)</b></td><td><b>'+money(m.profit)+'</b></td></tr>';
-    return head('Profit & Loss','Monthly operating result based on recorded transactions')+'<div class="fin-stats">'+stat('Total Income',money(m.incomeNet),'Before expenses')+stat('Business Expenses',money(m.expTotal),'Eligible ITC excluded')+stat('Platform Deductions',money(m.platform),'Fees, shipping and other charges')+stat('Net Profit / Loss',money(m.profit),'Selected period',m.profit>=0?'positive':'negative')+'</div><section class="fin-panel">'+table(['Particulars','Amount'],rows,'No transactions for this period.')+'</section><div class="fin-note">P&L includes only delivered OMS orders and saved Finance income/expense entries. TDS/TCS are tracked as deductions from settlement, not treated as operating expenses. Direct OMS sales are gross of any GST not separately recorded in the legacy order data.</div>';
+    return head('Profit & Loss','Monthly operating result based on recorded transactions')+'<div class="fin-stats">'+stat('Total Income',money(m.incomeNet),'Before expenses')+stat('Business Expenses',money(m.expTotal),'Eligible ITC excluded')+stat('Platform Deductions',money(m.platform),'Fees, shipping and other charges')+stat('Net Profit / Loss',money(m.profit),'Selected period',m.profit>=0?'positive':'negative')+'</div><section class="fin-panel">'+table(['Particulars','Amount'],rows,'No transactions for this period.')+'</section><div class="fin-note">P&L includes actual OMS order payment collections and saved Finance income/expense entries, grouped by payment / expense date. Refunds and payment reversals reduce collections. TDS/TCS are tracked as deductions from settlement, not treated as operating expenses. Direct OMS sales are gross of any GST not separately recorded in the legacy order data.</div>';
   };
   const auditPage=()=>{
     const rows=audit.map(x=>'<tr><td>'+esc(new Date(x.changed_at).toLocaleString('en-IN'))+'</td><td>'+esc(x.table_name)+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.record_id)+'</td><td>'+esc(x.changed_by||'—')+'</td></tr>').join('');
