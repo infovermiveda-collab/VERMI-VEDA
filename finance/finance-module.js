@@ -19,12 +19,12 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
   const metrics=()=>{
     const inc=filteredIncome(),exp=filteredExpenses(),pay=filteredPayments();
     const direct=sum(pay,'amount_delta');
-    const otherNet=sum(inc,'amount_received');
+    const otherNet=sum(inc,'taxable_amount');
     const platform=platformCosts(inc);
     const expenseTotal=totalExpenses(exp)+platform;
     const incomeNet=direct+otherNet;
     const gstOut=sum(inc,'gst_amount'),gstIn=exp.filter(x=>x.itc_eligible).reduce((s,x)=>s+n(x.gst_amount),0);
-    return {direct,otherNet,platform,expenseTotal,incomeNet,profit:incomeNet-expenseTotal,gross:direct+sum(inc,'gross_amount'),settled:incomeNet,pending:sum(inc,'pending_amount'),gstOut,gstIn,gstNet:gstOut-gstIn,expTotal:totalExpenses(exp),countIncome:inc.length+pay.length,countExpense:exp.length};
+    return {direct,otherNet,platform,expenseTotal,incomeNet,profit:incomeNet-expenseTotal,gross:direct+sum(inc,'gross_amount'),settled:direct+sum(inc,'amount_received'),pending:sum(inc,'pending_amount'),gstOut,gstIn,gstNet:gstOut-gstIn,expTotal:totalExpenses(exp),countIncome:inc.length+pay.length,countExpense:exp.length};
   };
   const load=async()=>{
     const [i,e,p,a]=await Promise.all([
@@ -53,7 +53,7 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
     const m=metrics();
     return head('Accounts & Finance','Income, expenses, GST and business profitability')+
       '<div class="fin-stats">'+stat('Gross Income',money(m.gross),'OMS receipts + platform entries')+stat('Net Settlement Received',money(m.settled),'OMS + marketplace receipts')+stat('Total Expenses',money(m.expTotal),'Recorded expenses')+stat('Net Profit / Loss',money(m.profit),'After platform fees and expenses',m.profit>=0?'positive':'negative')+'</div>'+
-      '<div class="fin-grid"><section class="fin-panel"><h3>Income Summary</h3>'+table(['Particulars','Amount'],'<tr><td>OMS order payments received</td><td>'+money(m.direct)+'</td></tr><tr><td>Marketplace / website income received</td><td>'+money(m.otherNet)+'</td></tr><tr><td><b>Total income before operating costs</b></td><td><b>'+money(m.incomeNet)+'</b></td></tr>','')+'</section>'+
+      '<div class="fin-grid"><section class="fin-panel"><h3>Income Summary</h3>'+table(['Particulars','Amount'],'<tr><td>OMS order payments received</td><td>'+money(m.direct)+'</td></tr><tr><td>Marketplace / website taxable income</td><td>'+money(m.otherNet)+'</td></tr><tr><td><b>Total income before operating costs</b></td><td><b>'+money(m.incomeNet)+'</b></td></tr>','')+'</section>'+
       '<section class="fin-panel"><h3>Expense Summary</h3>'+table(['Particulars','Amount'],'<tr><td>Recorded business expenses</td><td>'+money(m.expTotal)+'</td></tr><tr><td>Marketplace / shipping deductions</td><td>'+money(m.platform)+'</td></tr><tr><td><b>Total expenses and deductions</b></td><td><b>'+money(m.expenseTotal)+'</b></td></tr>','')+'</section></div>'+
       '<div class="fin-grid"><section class="fin-panel"><h3>GST Position</h3>'+table(['Particulars','Amount'],'<tr><td>Output GST recorded</td><td>'+money(m.gstOut)+'</td></tr><tr><td>Eligible Input Tax Credit</td><td>'+money(m.gstIn)+'</td></tr><tr><td><b>Net GST payable / (credit)</b></td><td><b>'+money(m.gstNet)+'</b></td></tr>','')+'</section><section class="fin-panel"><h3>Marketplace Receivables</h3>'+table(['Particulars','Amount'],'<tr><td>Net settlement amount</td><td>'+money(sum(filteredIncome(),'net_settlement_amount'))+'</td></tr><tr><td>Amount received</td><td>'+money(m.settled)+'</td></tr><tr><td><b>Pending settlement</b></td><td><b>'+money(m.pending)+'</b></td></tr>','')+'</section></div>'+
       '<div class="fin-note">Legacy OMS order invoices do not currently store an item-wise GST split. Direct OMS sales are therefore shown at their order total; GST calculations above cover entries recorded in this Finance module. Do not use this summary as a statutory GST return without reconciling all invoices.</div>';
