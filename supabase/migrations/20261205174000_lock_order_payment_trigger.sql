@@ -1,0 +1,1 @@
+revoke all on function public.oms_record_order_payment() from public, anon, authenticated;
