@@ -93,10 +93,11 @@ export function renderPayrollModule(root, sb, options = {}) {
   }
   async function importDeliveryIncentives(){
     if(!period||["approved","paid","locked"].includes(period.status))return;
-    const endExclusive=new Date(period.period_end+"T00:00:00.000Z");
-    endExclusive.setUTCDate(endExclusive.getUTCDate()+1);
-    const until=endExclusive.toISOString();
-    const r=await sb.from("oms_fe_delivery_incentives").select("employee_id,amount,earned_at").eq("status","earned").gte("earned_at",period.period_start+"T00:00:00.000Z").lt("earned_at",until);
+    const startInclusive=new Date(period.period_start+"T00:00:00");
+    const endExclusive=new Date(period.period_end+"T00:00:00");
+    endExclusive.setDate(endExclusive.getDate()+1);
+    const from=startInclusive.toISOString(),until=endExclusive.toISOString();
+    const r=await sb.from("oms_fe_delivery_incentives").select("employee_id,amount,earned_at").eq("status","earned").gte("earned_at",from).lt("earned_at",until);
     if(r.error)throw r.error;
     const sums=new Map();
     (r.data||[]).forEach(row=>sums.set(row.employee_id,(sums.get(row.employee_id)||0)+Number(row.amount||0)));
