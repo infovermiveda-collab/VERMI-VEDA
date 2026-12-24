@@ -114,14 +114,23 @@ export function renderPayrollModule(root, sb, options = {}) {
     const from=startInclusive.toISOString(),until=endExclusive.toISOString();
     const r=await sb.from("oms_fe_delivery_incentives").select("employee_id,amount,earned_at").eq("status","earned").gte("earned_at",from).lt("earned_at",until);
     if(r.error)throw r.error;
-    const sums=new Map();
-    (r.data||[]).forEach(row=>sums.set(row.employee_id,(sums.get(row.employee_id)||0)+Number(row.amount||0)));
-    const present=new Set(items.map(x=>x.employee_id));
+    const sums=new Map(),counts=new Map();
+    (r.data||[]).forEach(row=>{sums.set(row.employee_id,(sums.get(row.employee_id)||0)+Number(row.amount||0));counts.set(row.employee_id,(counts.get(row.employee_id)||0)+1);});
+    const missingIds=[...sums.keys()].filter(id=>!items.some(x=>x.employee_id===id));
+    let added=0;
+    if(missingIds.length){
+      const er=await sb.from("vvhr_employees").select("id,employee_code,full_name,monthly_fixed_salary,employment_status,joining_date").in("id",missingIds).in("employment_status",["active","probation"]).lte("joining_date",period.period_end);
+      if(er.error)throw er.error;
+      const fresh=(er.data||[]).filter(e=>!items.some(x=>x.employee_id===e.id));
+      if(fresh.length){
+        const rows=fresh.map(e=>({payroll_period_id:period.id,employee_id:e.id,fixed_salary:Number(e.monthly_fixed_salary||0),paid_days:0,paid_days_override:false,unpaid_days:Number(period.working_days),earned_fixed_salary:0,allowances:0,incentives:0,delivery_incentive:0,deductions:0,gross_earnings:0,net_payable:0,payment_status:"pending"}));
+        const ins=await sb.from("vvhr_payroll_items").insert(rows);if(ins.error)throw ins.error;added=fresh.length;await loadItems();await importAttendance(true);
+      }
+    }
     items.forEach(x=>{x.delivery_incentive=+(sums.get(x.employee_id)||0).toFixed(2);recalc(x);});
-    const missing=[...sums.keys()].filter(id=>!present.has(id)).length;
     render();
-    const totalOrders=(r.data||[]).length,totalAmount=(r.data||[]).reduce((n,x)=>n+Number(x.amount||0),0);
-    alert("Delivery incentive refreshed for "+totalOrders+" delivered orders. Total: "+money(totalAmount)+". "+(missing?missing+" eligible employee(s) are not present in this payroll register; add them before saving.":"All eligible employees are present."));
+    const totalOrders=[...counts.values()].reduce((n,x)=>n+x,0),totalAmount=(r.data||[]).reduce((n,x)=>n+Number(x.amount||0),0);
+    alert("Delivery incentive refreshed for "+totalOrders+" delivered orders. Total: "+money(totalAmount)+". "+(added?added+" eligible FE employee(s) automatically added to payroll. ":"")+(missingIds.length>added? (missingIds.length-added)+" employee(s) need HR employee mapping or active status.":"All eligible employees are present."));
   }
   async function generateEmployees(){
     if(!period||["approved","paid","locked"].includes(period.status))return;
