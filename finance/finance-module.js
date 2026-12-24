@@ -66,8 +66,17 @@ export async function renderFinanceModule(root,sb,{currentUserId}={}) {
     return table(['Voucher No. / Order','Payment Date','Source','Order / Ref','Gross / Amount','Net Settlement','Received','Pending','Status','Entry'],rows,'No income or OMS payment entries for this month.');
   };
   const expenseRows=()=>{
-    const rows=filteredExpenses().map(x=>'<tr><td><b>'+esc(x.voucher_no||'—')+'</b></td><td>'+esc(x.expense_date)+'</td><td><b>'+esc(x.category)+'</b></td><td>'+esc(x.vendor_name||'—')+'</td><td>'+esc(x.invoice_no||'—')+'</td><td>'+money(x.base_amount??x.amount)+'</td><td>'+money(x.gst_amount)+'</td><td>'+money(x.amount)+'</td><td><span class="fin-pill">'+esc(x.payment_status||'Paid')+'</span></td><td><button class="fin-link" data-view-expense="'+x.id+'">View</button> <button class="fin-link" data-edit-expense="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-expense="'+x.id+'">Delete</button></td></tr>').join('');
-    return table(['Voucher No.','Date','Category','Vendor','Bill No.','Taxable','GST','Total','Status','Actions'],rows,'No expense entries for this period.');
+    const rows=filteredExpenses().map(x=>{
+      const isSalary=x.vendor_name==='SYSTEM: FE Salary Paid';
+      const isFe=x.vendor_name==='SYSTEM: FE Delivery Incentive';
+      const period=x.payroll_month||x.incentive_month||x.expense_date;
+      const monthLabel=period?new Date(String(period).slice(0,10)+'T00:00:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'}).toUpperCase():'';
+      const paid=String(x.payment_status||'').toLowerCase()==='paid';
+      const displayVendor=isSalary?'SALARY PAID '+monthLabel:isFe?(paid?'FE INCENTIVE PAID '+monthLabel:'FE INCENTIVE '+monthLabel): (x.vendor_name||'—');
+      const highlight=isSalary||isFe;
+      return '<tr'+(highlight?' class="fin-system-expense"':'')+'><td><b>'+esc(x.voucher_no||'—')+'</b></td><td>'+esc(x.expense_date)+'</td><td><b>'+esc(x.category)+'</b></td><td><b>'+esc(displayVendor)+'</b></td><td>'+esc(x.invoice_no||'—')+'</td><td>'+money(x.base_amount??x.amount)+'</td><td>'+money(x.gst_amount)+'</td><td><b>'+money(x.amount)+'</b></td><td><span class="fin-pill">'+esc(x.payment_status||'Paid')+'</span></td><td><button class="fin-link" data-view-expense="'+x.id+'">View</button> <button class="fin-link" data-edit-expense="'+x.id+'">Edit</button> <button class="fin-link danger" data-delete-expense="'+x.id+'">Delete</button></td></tr>';
+    }).join('');
+    return table(['Voucher No.','Date','Category','Vendor / Particulars','Bill No.','Taxable','GST','Total','Status','Actions'],rows,'No expense entries for this period.');
   };
   const overview=()=>{
     const m=metrics();
