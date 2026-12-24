@@ -58,15 +58,33 @@ export function renderPayrollModule(root, sb, options = {}) {
     await loadItems();await loadFeDeliverySummary();
     if(!["approved","paid","locked"].includes(period.status)){
       if(!items.length&&period.status==="draft")await generateEmployees();
-      else if(items.length)await importAttendance(true);
+      else if(items.length){await syncDraftFixedSalaries();await importAttendance(true);}
       await importDeliveryIncentives(true);
       await loadFeDeliverySummary();
     }else render();
   }
   async function loadItems(){
-    const r=await sb.from("vvhr_payroll_items").select("*,vvhr_employees!inner(employee_code,full_name,department,designation,employment_status,bank_account_name,bank_account_number,bank_ifsc)").eq("payroll_period_id",period.id).order("created_at");
-    if(r.error)throw r.error;items=(r.data||[]).map(x=>({...x,employee_code:x.vvhr_employees.employee_code,full_name:x.vvhr_employees.full_name,department:x.vvhr_employees.department,designation:x.vvhr_employees.designation,bank_account_name:x.vvhr_employees.bank_account_name,bank_account_number:x.vvhr_employees.bank_account_number,bank_ifsc:x.vvhr_employees.bank_ifsc}));
+    const r=await sb.from("vvhr_payroll_items").select("*,vvhr_employees!inner(employee_code,full_name,department,designation,employment_status,monthly_fixed_salary,bank_account_name,bank_account_number,bank_ifsc)").eq("payroll_period_id",period.id).order("created_at");
+    if(r.error)throw r.error;items=(r.data||[]).map(x=>({...x,employee_code:x.vvhr_employees.employee_code,full_name:x.vvhr_employees.full_name,department:x.vvhr_employees.department,designation:x.vvhr_employees.designation,bank_account_name:x.vvhr_employees.bank_account_name,bank_account_number:x.vvhr_employees.bank_account_number,bank_ifsc:x.vvhr_employees.bank_ifsc,master_fixed_salary:x.vvhr_employees.monthly_fixed_salary}));
     const a=await sb.from("vvhr_payroll_adjustments").select("*,vvhr_employees!inner(employee_code,full_name)").in("status",["pending","partially_recovered"]).order("created_at",{ascending:false});if(a.error)throw a.error;adjustments=a.data||[];
+  }
+  async function syncDraftFixedSalaries(){
+    if(!period||["approved","paid","locked"].includes(period.status)||!items.length)return;
+    const ids=items.map(x=>x.employee_id).filter(Boolean);
+    const r=await sb.from("vvhr_employees").select("id,monthly_fixed_salary").in("id",ids);
+    if(r.error)throw r.error;
+    const salaryById=new Map((r.data||[]).map(e=>[e.id,Number(e.monthly_fixed_salary||0)]));
+    let changed=0;
+    for(const item of items){
+      if(!salaryById.has(item.employee_id))continue;
+      const latest=salaryById.get(item.employee_id);
+      if(Number(item.fixed_salary||0)!==latest){
+        const upd=await sb.from("vvhr_payroll_items").update({fixed_salary:latest}).eq("id",item.id);
+        if(upd.error)throw upd.error;
+        changed++;
+      }
+    }
+    if(changed)await loadItems();
   }
   async function importAttendance(silent=false){
     if(!period||["approved","paid","locked"].includes(period.status))return;
