@@ -24,7 +24,8 @@ export function renderPayrollModule(root, sb, options = {}) {
     $("vvp-save")?.addEventListener("click",saveDraft);
     $("vvp-adj-save")?.addEventListener("click",()=>run(saveAdjustment));
     root.querySelectorAll("[data-recover]").forEach(b=>b.addEventListener("click",()=>run(()=>recordRecovery(b.dataset.recover))));
-    $("vvp-generate")?.addEventListener("click",generateEmployees);\n    $("vvp-delivery-import")?.addEventListener("click",()=>run(importDeliveryIncentives));
+    $("vvp-generate")?.addEventListener("click",generateEmployees);
+    $("vvp-delivery-import")?.addEventListener("click",()=>run(importDeliveryIncentives));
     $("vvp-approve")?.addEventListener("click",approve);
     $("vvp-bank")?.addEventListener("click",bankCsv);
     $("vvp-paid")?.addEventListener("click",markPaid);
