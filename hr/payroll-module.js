@@ -55,7 +55,13 @@ export function renderPayrollModule(root, sb, options = {}) {
     const r=await sb.from("vvhr_payroll_periods").select("*").eq("payroll_month",payrollMonth).maybeSingle();if(r.error)throw r.error;
     if(r.data){period=r.data;if(!["approved","paid","locked"].includes(period.status)){const u=await sb.from("vvhr_payroll_periods").update({period_start:start,period_end:end,working_days:days}).eq("id",period.id).select("*").single();if(u.error)throw u.error;period=u.data;}}
     else{const ins=await sb.from("vvhr_payroll_periods").insert({payroll_month:payrollMonth,period_start:start,period_end:end,working_days:days,status:"draft",created_by:userId}).select("*").single();if(ins.error)throw ins.error;period=ins.data;}
-    await loadItems();await loadFeDeliverySummary();if(!items.length&&period.status==="draft")await generateEmployees();else{if(!["approved","paid","locked"].includes(period.status)&&items.length)await importAttendance(true);else render();}
+    await loadItems();await loadFeDeliverySummary();
+    if(!["approved","paid","locked"].includes(period.status)){
+      if(!items.length&&period.status==="draft")await generateEmployees();
+      else if(items.length)await importAttendance(true);
+      await importDeliveryIncentives(true);
+      await loadFeDeliverySummary();
+    }else render();
   }
   async function loadItems(){
     const r=await sb.from("vvhr_payroll_items").select("*,vvhr_employees!inner(employee_code,full_name,department,designation,employment_status,bank_account_name,bank_account_number,bank_ifsc)").eq("payroll_period_id",period.id).order("created_at");
@@ -106,7 +112,7 @@ export function renderPayrollModule(root, sb, options = {}) {
     if(!silent){if(totalUnmarked>0)alert("Attendance refreshed for "+items.length+" employees. "+totalUnmarked+" working dates are not marked; unmarked dates are not counted as paid. Admin overrides were preserved.");
     else alert("Attendance and approved leave refreshed. Admin overrides were preserved.");}
   }
-  async function importDeliveryIncentives(){
+  async function importDeliveryIncentives(silent=false){
     if(!period||["approved","paid","locked"].includes(period.status))return;
     const startInclusive=new Date(period.period_start+"T00:00:00");
     const endExclusive=new Date(period.period_end+"T00:00:00");
@@ -130,7 +136,7 @@ export function renderPayrollModule(root, sb, options = {}) {
     items.forEach(x=>{x.delivery_incentive=+(sums.get(x.employee_id)||0).toFixed(2);recalc(x);});
     render();
     const totalOrders=[...counts.values()].reduce((n,x)=>n+x,0),totalAmount=(r.data||[]).reduce((n,x)=>n+Number(x.amount||0),0);
-    alert("Delivery incentive refreshed for "+totalOrders+" delivered orders. Total: "+money(totalAmount)+". "+(added?added+" eligible FE employee(s) automatically added to payroll. ":"")+(missingIds.length>added? (missingIds.length-added)+" employee(s) need HR employee mapping or active status.":"All eligible employees are present."));
+    if(!silent)alert("Delivery incentive refreshed for "+totalOrders+" delivered orders. Total: "+money(totalAmount)+". "+(added?added+" eligible FE employee(s) automatically added to payroll. ":"")+(missingIds.length>added? (missingIds.length-added)+" employee(s) need HR employee mapping or active status.":"All eligible employees are present."));
   }
   async function generateEmployees(){
     if(!period||["approved","paid","locked"].includes(period.status))return;
