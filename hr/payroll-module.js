@@ -16,11 +16,11 @@ export function renderPayrollModule(root, sb, options = {}) {
   async function loadFeDeliverySummary(){
     if(!period)return;
     const r=await sb.from("oms_orders").select("assigned_fe,delivered_at,updated_at").eq("delivery_status","Delivered");if(r.error)throw r.error;
-    const start=period.period_start,end=period.period_end,rows=(r.data||[]).filter(o=>{const stamp=o.delivered_at||o.updated_at;if(!stamp)return false;const d=String(stamp).slice(0,10);return d>=start&&d<=end;});
+    const start=period.period_start,end=period.period_end,rows=(r.data||[]).filter(o=>{const stamp=o.delivered_at||o.updated_at;if(!stamp)return false;const d=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(stamp));return d>=start&&d<=end;});
     const ids=[...new Set(rows.map(o=>o.assigned_fe).filter(Boolean))],profiles=ids.length?await sb.from("oms_profiles").select("user_id,full_name,role").in("user_id",ids):{data:[],error:null};if(profiles.error)throw profiles.error;
-    const emps=ids.length?await sb.from("vvhr_employees").select("auth_user_id,employee_code,designation").in("auth_user_id",ids):{data:[],error:null};if(emps.error)throw emps.error;
+    const emps=ids.length?await sb.from("vvhr_employees").select("auth_user_id,employee_code,designation,employment_status").in("auth_user_id",ids):{data:[],error:null};if(emps.error)throw emps.error;
     const pm=new Map((profiles.data||[]).map(x=>[x.user_id,x])),em=new Map((emps.data||[]).map(x=>[x.auth_user_id,x])),groups=new Map();
-    rows.forEach(o=>{const key=o.assigned_fe||"UNASSIGNED";if(!groups.has(key))groups.set(key,{key,name:key==="UNASSIGNED"?"Unassigned / No FE":"FE mapping missing",role:"",employee_code:"",designation:"",orders:0,amount:0});const g=groups.get(key);g.orders++;const p=pm.get(key),e=em.get(key);if(p){g.name=p.full_name||g.name;g.role=p.role||"";}if(e){g.employee_code=e.employee_code||"";g.designation=e.designation||"";}if(p&&p.role==="fe")g.amount+=50;});
+    rows.forEach(o=>{const key=o.assigned_fe||"UNASSIGNED";if(!groups.has(key))groups.set(key,{key,name:key==="UNASSIGNED"?"Unassigned / No FE":"FE mapping missing",role:"",employee_code:"",designation:"",orders:0,amount:0});const g=groups.get(key);g.orders++;const p=pm.get(key),e=em.get(key);if(p){g.name=p.full_name||g.name;g.role=p.role||"";}if(e){g.employee_code=e.employee_code||"";g.designation=e.designation||"";}if(p&&p.role==="fe"&&e&&["active","probation"].includes(e.employment_status)&&["field executive","fe"].includes(String(e.designation||"").toLowerCase()))g.amount+=50;});
     feDeliverySummary=[...groups.values()].sort((a,b)=>b.orders-a.orders);render();
   }
   function render(){
