@@ -9,7 +9,7 @@ def releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 android {
  namespace 'com.vermiveda.oms'
  compileSdk 35
- defaultConfig { applicationId 'com.vermiveda.oms'; minSdk 23; targetSdk 35; versionCode 2; versionName '1.0.1' }
+ defaultConfig { applicationId 'com.vermiveda.oms'; minSdk 23; targetSdk 35; versionCode 3; versionName '1.0.2' }
  signingConfigs {
   release {
    if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
