@@ -220,6 +220,14 @@ main{min-width:0}.top{padding:13px 24px}.content{padding:18px 22px}
 @media(max-width:1050px){.side{gap:12px;padding:9px 14px;flex-wrap:wrap}.brand{flex-basis:160px;padding-right:12px}.brand img{width:130px}.side>.nav{gap:5px}.side>.nav>.nav-group>.nav-group-toggle{padding:8px!important;font-size:10px!important}}
 @media(max-width:760px){.side{position:sticky;top:0;min-height:66px;flex-wrap:wrap;justify-content:space-between;padding:8px 12px}.brand{border:0;flex-basis:145px;padding:0}.brand img{width:128px;height:32px;margin:0 0 2px}.brand small{font-size:9px}.nav-mobile-toggle{display:block!important}.side>.nav{display:none;flex:0 0 100%;width:100%;order:3;flex-direction:column;align-items:stretch;gap:7px;padding:7px 0 3px}.side>.nav.mobile-open{display:flex}.side>.nav>.nav-group{width:100%}.side>.nav>.nav-group>.nav-group-toggle{width:100%;justify-content:flex-start;padding:10px 12px!important;font-size:12px!important}.side>.nav>.nav-group>.nav-group-items{position:static;min-width:0;max-height:45vh;margin:0 7px 7px;box-shadow:none}.side>.nav>.nav-item{width:100%!important;text-align:left}.top{padding:12px 14px;align-items:flex-start}.top h1{font-size:17px}.top>div:last-child{font-size:11px;white-space:nowrap}.top button{padding:7px 9px!important}.content{padding:13px}}
 
+
+/* Dropdown clipping fix: allow menus to extend below the horizontal header */
+.side{overflow:visible!important;overflow-y:visible!important;overflow-x:visible!important;isolation:isolate}
+.side>.nav{overflow:visible!important}
+.side>.nav>.nav-group{overflow:visible!important}
+.side>.nav>.nav-group>.nav-group-items{z-index:1000!important}
+.side>.nav>.nav-group.open{z-index:1001}
+
 </style></head><body><div id="app"></div><script>
 function showOmsFatal(message){
   document.body.innerHTML = `<main style="font:16px/1.5 Arial,sans-serif;max-width:680px;margin:8vh auto;padding:24px;color:#1e2a23"><h1 style="color:#176b45">Vermi Veda OMS</h1><h2>Page could not start</h2><p>${String(message||'Unknown error').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p><p>Refresh this page. If the issue continues, open Chrome DevTools with <b>Ctrl + Shift + J</b> and share a screenshot of the Console tab.</p><button onclick="location.reload()" style="background:#176b45;color:white;border:0;padding:10px 16px;border-radius:8px;cursor:pointer">Reload OMS</button></main>`;
