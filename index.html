@@ -195,6 +195,39 @@ input,select,textarea{border-radius:11px;background:#fff;border-color:#dce7df}in
 @media(max-width:850px){.content{padding:14px}.content .panel,.content .stat{padding:12px}}
 @media(max-width:520px){.content{padding:11px}.content .stat b{font-size:19px}.content button{padding:8px 9px}}
 
+
+/* Top navigation layout preview */
+.side{height:auto!important;min-height:78px!important}
+.shell{display:block;min-height:100vh}
+.side{background:#103d2b;color:white;padding:10px 22px;display:flex;flex-direction:row;align-items:center;gap:22px;min-height:78px;position:sticky;top:0;z-index:30;box-shadow:0 2px 10px #103d2b14}
+.brand{padding:0 18px 0 0;border:0;border-right:1px solid #ffffff30;flex:0 0 190px}
+.brand img{width:150px;max-width:100%;height:38px;object-fit:contain;background:#fff;border-radius:7px;padding:3px;margin:0 0 4px}
+.brand small{display:block;text-align:left;font-size:10px;color:#c2d9ca}
+.side>.nav{display:flex;flex:1;flex-direction:row;align-items:center;gap:7px;min-width:0;overflow:visible}
+.side>.nav>.nav-group{position:relative;overflow:visible;border:1px solid #ffffff20;border-radius:9px;background:#ffffff09;flex:0 0 auto}
+.side>.nav>.nav-group>.nav-group-toggle{padding:9px 10px!important;font-size:11px!important;white-space:nowrap}
+.side>.nav>.nav-group>.nav-group-items{display:none;position:absolute;top:calc(100% + 7px);left:0;min-width:230px;max-height:min(70vh,520px);overflow:auto;padding:7px;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 12px 28px #173b2426;z-index:60}
+.side>.nav>.nav-group.open>.nav-group-items{display:grid}
+.side>.nav>.nav-group.open{background:#ffffff20;border-color:#ffffff40}
+.side>.nav .nav-item{color:#35483c!important}
+.side>.nav .nav-item:hover{background:#edf7ef!important;color:var(--g)!important;transform:none!important}
+.side>.nav .nav-item.active{background:#e7f4eb!important;border-color:#d5ead9!important;color:var(--g)!important;box-shadow:inset 3px 0 #31935f!important}
+.side>.nav>.nav-item{color:#e5f2e9!important;white-space:nowrap;width:auto!important;padding:10px 12px!important}
+.side>.nav>.nav-item.active{background:#ffffff20!important;color:#fff!important}
+.side>small{display:none}
+.nav-mobile-toggle{display:none!important;background:#ffffff18!important;color:white!important;border:1px solid #ffffff35!important;padding:9px 12px!important;border-radius:8px!important}
+main{min-width:0}.top{padding:13px 24px}.content{padding:18px 22px}
+@media(max-width:1050px){.side{gap:12px;padding:9px 14px;flex-wrap:wrap}.brand{flex-basis:160px;padding-right:12px}.brand img{width:130px}.side>.nav{gap:5px}.side>.nav>.nav-group>.nav-group-toggle{padding:8px!important;font-size:10px!important}}
+@media(max-width:760px){.side{position:sticky;top:0;min-height:66px;flex-wrap:wrap;justify-content:space-between;padding:8px 12px}.brand{border:0;flex-basis:145px;padding:0}.brand img{width:128px;height:32px;margin:0 0 2px}.brand small{font-size:9px}.nav-mobile-toggle{display:block!important}.side>.nav{display:none;flex:0 0 100%;width:100%;order:3;flex-direction:column;align-items:stretch;gap:7px;padding:7px 0 3px}.side>.nav.mobile-open{display:flex}.side>.nav>.nav-group{width:100%}.side>.nav>.nav-group>.nav-group-toggle{width:100%;justify-content:flex-start;padding:10px 12px!important;font-size:12px!important}.side>.nav>.nav-group>.nav-group-items{position:static;min-width:0;max-height:45vh;margin:0 7px 7px;box-shadow:none}.side>.nav>.nav-item{width:100%!important;text-align:left}.top{padding:12px 14px;align-items:flex-start}.top h1{font-size:17px}.top>div:last-child{font-size:11px;white-space:nowrap}.top button{padding:7px 9px!important}.content{padding:13px}}
+
+
+/* Dropdown clipping fix: allow menus to extend below the horizontal header */
+.side{overflow:visible!important;overflow-y:visible!important;overflow-x:visible!important;isolation:isolate}
+.side>.nav{overflow:visible!important}
+.side>.nav>.nav-group{overflow:visible!important}
+.side>.nav>.nav-group>.nav-group-items{z-index:1000!important}
+.side>.nav>.nav-group.open{z-index:1001}
+
 </style></head><body><div id="app"></div><script>
 function showOmsFatal(message){
   document.body.innerHTML = `<main style="font:16px/1.5 Arial,sans-serif;max-width:680px;margin:8vh auto;padding:24px;color:#1e2a23"><h1 style="color:#176b45">Vermi Veda OMS</h1><h2>Page could not start</h2><p>${String(message||'Unknown error').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p><p>Refresh this page. If the issue continues, open Chrome DevTools with <b>Ctrl + Shift + J</b> and share a screenshot of the Console tab.</p><button onclick="location.reload()" style="background:#176b45;color:white;border:0;padding:10px 16px;border-radius:8px;cursor:pointer">Reload OMS</button></main>`;
@@ -309,9 +342,12 @@ function render(){
  else if(employeeFe)navContent=[['dashboard','Dashboard'],['orders','Orders'],['payments','Account'],['employee-portal','Profile']].map(n=>'<button class="nav-item '+(page===n[0]?'active':'')+'" data-page="'+n[0]+'">'+n[1]+'</button>').join('');
  else if(employeeOnly())navContent='';
  else navContent='<button type="button" class="nav-item" data-page="employee-portal">♙  My Employee Portal</button>'+buildGroupedNav([{title:'My Work',icon:'▤',items:omsGroups[0].items.filter(x=>['orders','delivery','customers','billing','mylog'].includes(x[0])).concat([['payments','Account']])}],page);
- document.body.innerHTML=`<div id="app"><div class="shell"><aside class="side"><div class="brand"><img src="/vermi-veda-logo.svg" alt="Vermi Veda logo"><small>${page==='workspace'?'Admin Workspace':inHr?'HR Administration':employeeFe?'Field Executive Workspace':'Order Management'}</small></div><div class="nav">${navContent}</div><small>${inHr?'HR workspace · Shared database':'Shared OMS database'}</small></aside><main><header class="top"><div><h1>${page==='workspace'?'Admin Dashboard':nav.find(n=>n[0]===page)?.[1]||'Dashboard'}</h1><p>${page==='workspace'?'Choose a workspace to manage your business':inHr?'Employee & workforce administration':employeeFe?'Assigned work, collections and profile':'Shared order-to-delivery tracking'}</p></div><div><b>${esc(me.full_name||authUser.email)}</b> · ${admin()?'Admin':hrOnly()?'HR':employeeFe?'Field Executive':'Employee'} <button class="alt" id="logout">Log out</button></div></header><div class="content" id="content"></div></main></div></div>`;
+ document.body.innerHTML=`<div id="app"><div class="shell"><aside class="side"><div class="brand"><img src="/vermi-veda-logo.svg" alt="Vermi Veda logo"><small>${page==='workspace'?'Admin Workspace':inHr?'HR Administration':employeeFe?'Field Executive Workspace':'Order Management'}</small></div><button type="button" class="nav-mobile-toggle" id="nav-mobile-toggle" aria-expanded="false">☰ Menu</button><div class="nav" id="primary-nav">${navContent}</div><small>${inHr?'HR workspace · Shared database':'Shared OMS database'}</small></aside><main><header class="top"><div><h1>${page==='workspace'?'Admin Dashboard':nav.find(n=>n[0]===page)?.[1]||'Dashboard'}</h1><p>${page==='workspace'?'Choose a workspace to manage your business':inHr?'Employee & workforce administration':employeeFe?'Assigned work, collections and profile':'Shared order-to-delivery tracking'}</p></div><div><b>${esc(me.full_name||authUser.email)}</b> · ${admin()?'Admin':hrOnly()?'HR':employeeFe?'Field Executive':'Employee'} <button class="alt" id="logout">Log out</button></div></header><div class="content" id="content"></div></main></div></div>`;
  document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
- document.querySelectorAll('[data-nav-group]').forEach(b=>b.onclick=()=>{const group=b.closest('.nav-group');const collapsed=group.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!collapsed));});
+ document.querySelectorAll('[data-nav-group]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();const group=b.closest('.nav-group');document.querySelectorAll('.nav-group.open').forEach(g=>{if(g!==group)g.classList.remove('open')});group.classList.toggle('open');b.setAttribute('aria-expanded',String(group.classList.contains('open')));});
+ const mobileNav=document.getElementById('primary-nav'),mobileToggle=document.getElementById('nav-mobile-toggle');
+ mobileToggle?.addEventListener('click',()=>{const opened=mobileNav.classList.toggle('mobile-open');mobileToggle.setAttribute('aria-expanded',String(opened));});
+ document.addEventListener('click',e=>{if(!e.target.closest('.nav-group'))document.querySelectorAll('.nav-group.open').forEach(g=>g.classList.remove('open'));});
  $('#logout').onclick=async()=>{await sb.auth.signOut();authUser=me=null;login()};
  draw()
 }
