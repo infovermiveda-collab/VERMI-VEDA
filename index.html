@@ -165,6 +165,36 @@ input,select,textarea{border-radius:11px;background:#fff;border-color:#dce7df}in
 \n.customer-lookup-results{display:grid;gap:7px;padding:10px;border:1px solid #dce9df;background:#f7fbf8;border-radius:13px}.customer-lookup-item{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#fff;color:#1d3c2a;border:1px solid #e1ebe3;padding:11px 13px;border-radius:10px;box-shadow:none}.customer-lookup-item:hover{background:#edf7ef;border-color:#9bc9a7}.customer-lookup-item span{display:grid;gap:3px}.customer-lookup-item small{font-weight:500;color:#728078}.customer-lookup-item em{font-style:normal;font-size:11px;color:#28754a;white-space:nowrap}\n
 /* Modern category-based sidebar */
 .nav{display:flex;flex-direction:column;gap:9px;min-height:0}.nav-group{border:1px solid #ffffff16;border-radius:13px;background:#ffffff08;overflow:hidden}.nav-group-toggle{display:flex!important;align-items:center;gap:9px;width:100%;padding:12px 11px!important;background:transparent!important;color:#e5f2e9!important;border:0!important;border-radius:0!important;text-align:left!important;font-size:12px!important;font-weight:750!important;box-shadow:none!important;transform:none!important}.nav-group-toggle:hover{background:#ffffff12!important;box-shadow:none!important;transform:none!important}.nav-group-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#ffffff14;color:#bde4c9;font-size:15px;flex:0 0 25px}.nav-chevron{margin-left:auto;color:#a8cbb5;transition:transform .18s}.nav-group.collapsed .nav-chevron{transform:rotate(-90deg)}.nav-group.collapsed .nav-group-items{display:none}.nav-group-items{display:grid;gap:3px;padding:0 7px 8px}.nav .nav-item{display:flex!important;align-items:center;gap:8px;width:100%;padding:9px 10px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:#cfe3d5!important;text-align:left!important;font-size:12px!important;font-weight:550!important;box-shadow:none!important;transform:none!important}.nav .nav-item:hover{background:#ffffff12!important;color:white!important;transform:translateX(2px)!important}.nav .nav-item.active{background:linear-gradient(100deg,#ffffff22,#ffffff0c)!important;border-color:#ffffff1c!important;color:#fff!important;box-shadow:inset 3px 0 #9bd8ad!important}.nav-dot{color:#85bd99;font-size:17px;line-height:10px}.nav-group-toggle:focus-visible,.nav .nav-item:focus-visible{outline:2px solid #a6dfb5;outline-offset:2px}.side{gap:14px}@media(max-width:850px){.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.nav-group{min-width:0}.nav-group-toggle{font-size:11px!important;padding:9px!important}.nav-group-items{padding:0 5px 6px}.nav .nav-item{font-size:11px!important;padding:8px!important}.side{max-height:none}}@media(max-width:520px){.nav{grid-template-columns:1fr}.nav-group-toggle{padding:10px!important}}
+
+/* Main workspace compact sizing — sidebar intentionally unchanged */
+.content{padding:20px 22px;max-width:1440px;font-size:13px}
+.content h2{font-size:20px}.content h3{font-size:15px}
+.content .head{margin-bottom:13px}
+.content .panel,.content .stat{padding:14px;border-radius:14px;margin-bottom:13px}
+.content .stats{gap:10px;margin-bottom:14px}
+.content .stat{min-height:96px}
+.content .stat b{font-size:22px;margin:6px 0}
+.content .toolbar{gap:7px;margin-bottom:9px}
+.content input,.content select,.content textarea{padding:9px 10px;font-size:13px}
+.content button{padding:8px 12px;font-size:13px}
+.content th{padding:10px;font-size:10px}
+.content td{padding:10px 9px;font-size:12px}
+.content .formgrid{gap:9px}
+.content .field{gap:5px;margin:9px 0}
+.content .empty{padding:22px}
+.vvhr-home{padding-bottom:12px}
+.vvhr-hero{padding:21px 25px;margin-bottom:19px}
+.vvhr-overview-card{min-height:185px;padding:15px}
+.vvhr-card-icon{width:36px;height:36px;margin-bottom:12px}
+.vvhr-overview-card>strong{font-size:20px}
+.vvhr-tools-grid button{padding:12px}
+.vv-workspace{max-width:1050px;margin:12px auto}
+.vv-workspace-welcome{padding:22px 8px}
+.vv-workspace-grid{gap:16px}
+.vv-workspace-card{min-height:250px;padding:23px}
+@media(max-width:850px){.content{padding:14px}.content .panel,.content .stat{padding:12px}}
+@media(max-width:520px){.content{padding:11px}.content .stat b{font-size:19px}.content button{padding:8px 9px}}
+
 </style></head><body><div id="app"></div><script>
 function showOmsFatal(message){
   document.body.innerHTML = `<main style="font:16px/1.5 Arial,sans-serif;max-width:680px;margin:8vh auto;padding:24px;color:#1e2a23"><h1 style="color:#176b45">Vermi Veda OMS</h1><h2>Page could not start</h2><p>${String(message||'Unknown error').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p><p>Refresh this page. If the issue continues, open Chrome DevTools with <b>Ctrl + Shift + J</b> and share a screenshot of the Console tab.</p><button onclick="location.reload()" style="background:#176b45;color:white;border:0;padding:10px 16px;border-radius:8px;cursor:pointer">Reload OMS</button></main>`;
